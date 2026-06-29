@@ -1,0 +1,155 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Корзина{% endblock %}
+
+{% block content %}
+<h2 style="text-align: center">Корзина</h2>
+<div class="cart-container">
+  <div class="bouquet-cart-container" style="width: 90%;">
+    <div class="cart-bouquet" id="cart-items">
+    
+  </div>
+    <div style="display: flex; flex-direction: row; width: 120vh; text-align: center; font-size: 20px; justify-content: space-between; align-items: center;">
+      <div style="display: flex; justify-content: center; align-items: center;">
+        <a href="{% url 'bouquets' %}" class="checkout-btn" style="max-width: 300px; max-height: 25px; text-align: center; margin-top: 0px;">Вернуться к покупкам</a>
+      </div>
+      <div class="fff">
+        <p stye="width: 30%" id="total-price">Товар на сумму: 0</p>
+        {% if user.is_authenticated %}
+          <a href="{% url 'checkout' %}" class="checkout-btn f" style="margin: 10px 20px;">Перейти к оформлению заказа</a>
+        {% else %}
+          <a href="{% url 'login' %}?next={% url 'checkout' %}" class="checkout-btn" style="max-width: 300px; margin: 0 20px;text-align: center;">Войти для оформления заказа</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+ function getCart() {
+  return JSON.parse(localStorage.getItem('cart') || '{}');
+}
+
+function saveCart(cart) {
+  localStorage.setItem('cart', JSON.stringify(cart));
+}
+
+function removeFromCart(id) {
+  let cart = getCart();
+  delete cart[id];
+  saveCart(cart);
+  loadCartItems();
+}
+
+function updateQuantity(id, delta, price) {
+  const span = document.getElementById(`quantity-${id}`);
+  const itemTotal = document.getElementById(`item-total-${id}`);
+  if (!span) return;
+
+  let cart = getCart();
+  let quantity = cart[id] || 1;
+
+  if (quantity + delta > 0) {
+    quantity += delta;
+    cart[id] = quantity;
+    saveCart(cart);
+
+    span.innerText = quantity;
+    itemTotal.innerText = parseFloat(quantity * price).toFixed(2) + '₽';
+
+    recalculateTotal();
+  }
+}
+
+function recalculateTotal() {
+  let total = 0;
+  document.querySelectorAll('[data-item-price]').forEach(el => {
+    const price = parseFloat(el.dataset.itemPrice);
+    const id = el.dataset.itemId;
+    const quantity = parseInt(document.getElementById(`quantity-${id}`).innerText);
+    total += parseFloat(price).toFixed(2) * quantity;
+  });
+  document.getElementById('total-price').innerHTML = 'Товар на сумму: <strong>' + parseFloat(total).toFixed(2) + '</strong>₽';
+}
+
+function updateCheckoutButton() {
+  const cart = getCart();
+  const checkoutBtn = document.querySelector('.f');
+  if (checkoutBtn) {
+    checkoutBtn.style.display = Object.keys(cart).length === 0 ? 'none' : 'block';
+  }
+}
+
+async function loadCartItems() {
+  const cart = getCart();
+  const ids = Object.keys(cart);
+
+  if (ids.length === 0) {
+    document.getElementById('cart-items').innerHTML = '<p>Корзина пуста.</p>';
+    document.getElementById('total-price').innerHTML = 'Товар на сумму: <strong>0</strong>₽';
+    updateCheckoutButton();
+    return;
+  }
+
+  try {
+    const response = await fetch("{% url 'cart_api' %}", {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}',
+      },
+      body: JSON.stringify({ ids: ids.map(Number) }),
+    });
+
+    const data = await response.json();
+    const container = document.getElementById('cart-items');
+    container.innerHTML = '';
+
+    let totalPrice = 0;
+
+    data.bouquets.forEach(bouquet => {
+      const quantity = cart[bouquet.id] || 1;
+      const itemTotal = parseFloat(bouquet.price).toFixed(2) * quantity;
+      totalPrice += itemTotal;
+
+      container.innerHTML += `
+        <div class="bouquet-card-cart" style="display: flex; justify-content: space-between; padding: 25px"
+             data-item-price="${parseFloat(bouquet.price).toFixed(2)}" data-item-id="${bouquet.id}">
+          <div style="display: flex; flex-direction: row;">
+            <div style="margin-right: 15px;">
+              <img src="${bouquet.photo}" alt="${bouquet.title}" />
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: center; margin-right: 15px; margin-left: 15px; text-align: left">
+              <h3>${bouquet.title}</h3>
+              <p style="font-size: 20px">${parseFloat(bouquet.price).toFixed(2)}₽ за шт.</p>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 20px">
+            <div class="quantity-controls" style="display: flex; align-items: center; gap: 10px; justify-content: center;">
+              <button onclick="updateQuantity(${bouquet.id}, -1, ${parseFloat(bouquet.price).toFixed(2)})">−</button>
+              <span id="quantity-${bouquet.id}">${quantity}</span>
+              <button onclick="updateQuantity(${bouquet.id}, +1, ${parseFloat(bouquet.price).toFixed(2)})">+</button>
+            </div>
+            <p style="font-size: 20px; margin-right: 15px; margin-left: 15px">
+              <strong id="item-total-${bouquet.id}">${parseFloat(itemTotal).toFixed(2)}₽</strong>
+            </p>
+            <button class="remove-btn" onclick="removeFromCart(${bouquet.id})" style="height: 35px; margin-top: 0px;">✕</button>
+          </div>
+        </div>
+      `;
+    });
+
+    document.getElementById('total-price').innerHTML = 'Товар на сумму: <strong>' + parseFloat(totalPrice).toFixed(2) + '</strong>₽';
+    updateCheckoutButton();
+  } catch (error) {
+    console.error('Ошибка при загрузке корзины:', error);
+    document.getElementById('cart-items').innerHTML = '<p>Произошла ошибка при загрузке корзины.</p>';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadCartItems);
+
+</script>
+
+{% endblock %}

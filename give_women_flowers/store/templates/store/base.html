@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    {% load static %}
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Магазин цветов{% endblock %}</title>
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="{% static 'store/css/styles.css' %}"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  </head>
+  <body>
+    <div class="wrapper">
+      <header class="navbar">
+        <div class="container">
+          <a href="{% url 'about' %}" class="logo">Give Flowers</a>
+          <nav style="margin-right: 100px">
+            <ul class="nav-links">
+              {% if user.is_superuser %}
+                <li><a href="/admin/">Конфигурация</a></li>
+                <li><a href="/admin/sales-dashboard/">📊 Статистика</a></li>
+              {% endif %}
+              <li><a href="{% url 'bouquets' %}">Главная</a></li>
+              <li><a href="{% url 'bouquets' %}#catalog">Букеты</a></li>
+              <li><a href="{% url 'about' %}">О нас</a></li>
+              <li><a href="{% url 'cart' %}">Корзина</a></li>
+              <div class="auth-links">
+                {% if user.is_authenticated %}
+                <form method="post" action="{% url 'logout' %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button style="background: none; border: none;  " type="submit">                     
+                      <a>Выйти</a>
+                  </button>
+                </form>
+                {% else %}
+                <a href="{% url 'login' %}">Войти</a> <span style="color: white;">|</span>
+                <a href="{% url 'register' %}">Регистрация</a>
+                {% endif %}
+              </div>
+            </ul>
+          </nav>
+        </div>
+      </header>
+      <main>{% block content %}{% endblock %}</main>
+      <footer>
+        <div class="footer-content">
+
+          <div class="footer-logo">
+            <span class="logo">Give Flowers</span>
+            <p>Дарим радость с каждым букетом</p>
+          </div>
+          
+          <div class="footer-nav">
+            <p class="footer-heading">Навигация</p>
+            <div style="display: flex; flex-direction: row;">
+              <div style="margin-right: 20px;">
+                <a href="{% url 'home' %}" style="margin-bottom: 6px; margin-top: 6px;">Главная</a>
+                <a href="{% url 'bouquets' %}">Букеты</a>
+              </div>
+              <div>
+                <a href="{% url 'about' %}" style="margin-bottom: 6px; margin-top: 6px;">О нас</a>
+                <a href="{% url 'cart' %}">Корзина</a>
+              </div>
+            </div>
+            
+            
+            
+          </div>
+
+          <div class="footer-contacts">
+            <p class="footer-heading">Контакты</p>
+            <p>📞 +7 123 456 789</p>
+            <p>📍 ул. Молодогвардейцев, 57к1, Челябинск, 454136</p>
+          </div>
+
+        </div>
+        <div class="footer-bottom">
+          <p>&copy; 2025 Give Flowers. Все права защищены.</p>
+        </div>
+      </footer>
+
+
+    </div>
+    <script>
+      // document.addEventListener("DOMContentLoaded", function () {
+      //   new Swiper(".swiper-container", {
+      //     loop: true,
+      //     navigation: {
+      //       nextEl: ".swiper-button-next",
+      //       prevEl: ".swiper-button-prev",
+      //     },
+      //     pagination: {
+      //       el: ".swiper-pagination",
+      //       clickable: true,
+      //     },
+      //   });
+      // });
+
+      function updateQueryStringParameter(key, value) {
+        const url = new URL(window.location.href);
+        url.searchParams.set(key, value);
+        url.searchParams.delete("page");
+        return url.toString();
+      }
+    </script>
+  </body>
+</html>

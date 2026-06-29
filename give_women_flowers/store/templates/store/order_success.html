@@ -1,0 +1,50 @@
+{% extends 'store/base.html' %}
+{% load static %}
+{% block title %}Заказ оформлен{% endblock %}
+{% block content %}
+
+<div class="success-page">
+
+  <div class="success-card">
+
+    <div class="success-icon">
+      <svg viewBox="0 0 52 52" class="checkmark">
+        <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+        <path class="checkmark-check" fill="none" d="M14 27 l8 8 l16 -16"/>
+      </svg>
+    </div>
+
+    <h1 class="success-title">Спасибо за заказ!</h1>
+    <p class="success-subtitle">Ваш заказ успешно оформлен. Мы свяжемся с вами в ближайшее время для подтверждения.</p>
+
+    <div class="success-steps">
+      <div class="step">
+        <span class="step-icon">📞</span>
+        <p>Подтверждение по телефону</p>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <span class="step-icon">💐</span>
+        <p>Сборка букета</p>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <span class="step-icon">🚚</span>
+        <p>Доставка</p>
+      </div>
+    </div>
+
+    <a href="{% url 'bouquets' %}" class="success-btn">Вернуться в каталог</a>
+
+  </div>
+
+</div>
+
+<script>
+  if (document.cookie.includes("clear_cart=true")) {
+    localStorage.removeItem("cart");
+    document.cookie = "clear_cart=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+  }
+</script>
+
+{% endblock %}

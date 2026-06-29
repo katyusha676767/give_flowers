@@ -1,0 +1,41 @@
+{% extends 'store/base.html' %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+
+<div class="checkout-container">
+  <div class="checkout-form" style="max-width: 420px;">
+    <h2>Вход</h2>
+
+    <form method="post" style="width: 100%;">
+      {% csrf_token %}
+
+      <div style="width: 100%; margin-bottom: 15px;">
+        <label for="id_username" style="display: block; margin-bottom: 5px; font-weight: bold; color: #555;">
+          Имя пользователя
+        </label>
+        <input type="text" name="username" id="id_username" placeholder="ivan_ivanov" autofocus>
+      </div>
+
+      <div style="width: 100%; margin-bottom: 15px;">
+        <label for="id_password" style="display: block; margin-bottom: 5px; font-weight: bold; color: #555;">
+          Пароль
+        </label>
+        <input type="password" name="password" id="id_password" placeholder="••••••••">
+      </div>
+
+      {% if form.errors %}
+        <p style="color: #e74c3c; font-size: 0.85rem; margin-bottom: 10px;">
+          Неверное имя пользователя или пароль. Попробуйте снова.
+        </p>
+      {% endif %}
+
+      <button type="submit" style="margin-top: 10px; background-color: #89b38a;">Войти</button>
+    </form>
+
+    <p style="margin-top: 15px; color: #555;">
+      Нет аккаунта? <a href="{% url 'register' %}" style="color: #89b38a;">Зарегистрируйтесь</a>.
+    </p>
+  </div>
+</div>
+
+{% endblock %}

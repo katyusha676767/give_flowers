@@ -1,0 +1,196 @@
+{% extends 'store/base.html' %}
+{% block title %}Наши букеты{% endblock %}
+{% load static %}
+{% block content %}
+
+<div id="notification-container" style="position: fixed; right: 30px; top: 80px; z-index: 9999;"></div>
+
+<div style="display: flex; flex-direction: row; gap: 20px; padding: 20px;">
+
+  <div class="category-sidebar">
+    <p class="category-heading" style="color: #658566;">Категории</p>
+    <a href="?category=#catalog" class="category-item {% if not current_category %}active{% endif %}">
+      🌸 Все букеты
+    </a>
+    {% for category in categories %}
+      <a href="?category={{ category.id }}#catalog"
+         class="category-item {% if current_category == category.id|stringformat:'s' %}active{% endif %}">
+        {{ category.name }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="main-container">
+    <section class="hero">
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div style="display: flex; text-align: center; justify-content: center;">
+      <!-- <img src="/media/bouquets/hero2.png" alt="" style="width: 300px; height: 300px; border-radius: 50%;"> -->
+      <h1>Цветы, которые говорят за вас</h1>
+    </div>
+    
+    <p style="">Свежие букеты с доставкой — для любого повода</p>
+    <a href="{% url 'bouquets' %}#catalog" class="hero-btn">Выбрать букет 🌸</a>
+  </div>
+</section>
+<!-- Бегущая строка -->
+<!-- <div class="ticker-wrapper">
+  <div class="ticker-track">
+    <span>Закажите удобную доставку 🚚 </span>
+    <span>Закажите удобную доставку 🚚 </span>
+    <span>Закажите удобную доставку 🚚 </span>
+    <span>Закажите удобную доставку 🚚 </span>
+    <span>Закажите удобную доставку 🚚 </span>
+    <span>Закажите удобную доставку 🚚 </span>
+    <span>Закажите удобную доставку 🚚 </span>
+    <span>Закажите удобную доставку 🚚 </span>
+  </div>
+</div> -->
+    <section class="popular-section">
+      <h2 class="page-title" style="text-align: center; color: #658566;">Популярные букеты</h2>
+      <div class="bouquets-grid">
+        {% for bouquet in popular_bouquets %}
+          <div class="bouquet-card">
+            <a href="{% url 'bouquet_card' bouquet.id %}">
+              {% if bouquet.photo %}
+                <img src="{{ bouquet.photo.url }}" alt="{{ bouquet.title }}" class="bouquet-image12"/>
+              {% else %}
+                <img src="/static/images/placeholder.png" alt="Нет изображения" />
+              {% endif %}
+            </a>
+            <div>
+              <h3 style="color: #658566;">{{ bouquet.title }}</h3>
+              <p class="price">{{ bouquet.price }} ₽</p>
+              <a href="#" class="buy-button" data-id="{{ bouquet.id }}">В корзину</a>
+            </div>
+            
+            
+          </div>
+        {% empty %}
+        <p style="text-align:center; color:#777;">Букеты скоро появятся!</p>
+        {% endfor %}
+      </div>
+      <!-- <div style="text-align:center; margin-top: 50px;">
+        <a href="{% url 'bouquets' %}" class="all-btn">Смотреть все букеты →</a>
+      </div> -->
+    </section>
+
+    <div style="width: 90%; display: flex; flex-direction: column; justify-content: center; text-align: center; align-items: center;">
+      <h2 class="page-title" id="catalog" style="color: #658566;">Каталог букетов</h2>
+
+    
+    <div class="bouquet-toolbar">
+
+      <div class="filters">
+        <label for="sort" class="filter-label">Сортировать:</label>
+        <select id="sort" class="filter-select"
+                onchange="window.location.href=updateQueryStringParameter('sort', this.value)">
+          <option value="">По умолчанию</option>
+          <option value="price_asc"  {% if current_sort == 'price_asc'  %}selected{% endif %}>Цена ↑</option>
+          <option value="price_desc" {% if current_sort == 'price_desc' %}selected{% endif %}>Цена ↓</option>
+        </select>
+      </div>
+
+      <form method="get" action="{% url 'bouquets' %}#catalog" class="search-form">
+        <div class="search-wrapper">
+          <input type="text"
+                 name="search"
+                 class="search-input"
+                 placeholder="▶ Найти букет..."
+                 value="{{ search_query }}">
+          <button type="submit" class="search-button">Найти</button>
+          {% if search_query %}
+            <a href="{% url 'bouquets' %}#catalog" class="reset-button">✕</a>
+          {% endif %}
+        </div>
+      </form>
+
+    </div>
+
+    <div class="bouquets-grid">
+      {% for bouquet in bouquets_p %}
+      <div class="bouquet-card">
+        <a href="{% url 'bouquet_card' bouquet.id %}">
+          {% if bouquet.photo %}
+            <img src="{{ bouquet.photo.url }}" alt="{{ bouquet.title }}" class="bouquet-image12"/>
+          {% else %}
+            <img src="/static/images/placeholder.png" alt="Нет изображения" />
+          {% endif %}
+        </a>
+        <div>
+          <h3 style="color: #658566;">{{ bouquet.title }}</h3>
+          <p class="price">{{ bouquet.price }} ₽</p>
+          <a href="#" class="buy-button" data-id="{{ bouquet.id }}">В корзину</a>
+        </div>
+        
+        
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="pagination">
+      {% if bouquets_p.has_previous %}
+        <a href="?page=1#catalog">«</a>
+        <a href="?page={{ bouquets_p.previous_page_number }}#catalog">‹</a>
+      {% endif %}
+
+      <span class="current">
+        {{ bouquets_p.number }} / {{ bouquets_p.paginator.num_pages }}
+      </span>
+
+      {% if bouquets_p.has_next %}
+        <a href="?page={{ bouquets_p.next_page_number }}#catalog">›</a>
+        <a href="?page={{ bouquets_p.paginator.num_pages }}#catalog">»</a>
+      {% endif %}
+    </div>
+    </div>
+    
+    
+  </div>
+</div>
+
+<script>
+function getCart() {
+  const raw = localStorage.getItem('cart');
+  if (!raw) return {};
+  const parsed = JSON.parse(raw);
+  if (Array.isArray(parsed)) {
+    const newCart = {};
+    parsed.forEach(id => { newCart[id] = 1; });
+    localStorage.setItem('cart', JSON.stringify(newCart));
+    return newCart;
+  }
+  return parsed;
+}
+
+function saveCart(cart) {
+  localStorage.setItem('cart', JSON.stringify(cart));
+}
+
+function showNotification(message) {
+  const container = document.getElementById('notification-container');
+  if (!container) return;
+  const notif = document.createElement('div');
+  notif.className = 'notification';
+  notif.innerText = message;
+  container.appendChild(notif);
+  setTimeout(() => notif.classList.add('show'), 10);
+  setTimeout(() => {
+    notif.classList.remove('show');
+    setTimeout(() => container.removeChild(notif), 300);
+  }, 2000);
+}
+
+document.querySelectorAll('.buy-button').forEach(button => {
+  button.addEventListener('click', function (e) {
+    e.preventDefault();
+    const bouquetId = this.dataset.id;
+    let cart = getCart();
+    cart[bouquetId] = (cart[bouquetId] || 0) + 1;
+    saveCart(cart);
+    showNotification('Букет добавлен в корзину!');
+  });
+});
+</script>
+
+{% endblock %}

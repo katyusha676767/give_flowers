@@ -1,0 +1,319 @@
+{% extends 'store/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="checkout-container">
+  <form method="post" class="checkout-form" style="max-width: 820px;">
+    <h2>Оформление заказа</h2>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="form-error">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <div class="form-group">
+      <label class="form-label">Вид доставки</label>
+      <div class="radio-group">
+        {% for choice in form.delivery_type %}
+          <label class="radio-label">
+            {{ choice.tag }}
+            <span>{{ choice.choice_label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div id="delivery-address-field" class="form-group hidden">
+      <label class="form-label">Адрес доставки</label>
+
+      <input 
+        type="text" 
+        id="address-suggest-input"
+        placeholder="Начните вводить адрес..."
+        autocomplete="off"
+        style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; font-size:14px; box-sizing:border-box;"
+      >
+
+      <div style="display:none;">{{ form.delivery_address }}</div>
+
+      <div id="yandex-map" style="width:100%; height:300px; margin-top:10px; border-radius:8px; display:none;"></div>
+      
+
+      <div id="delivery-zone-error" style="display:none; margin-top:8px; padding:10px; background:#ffeaea; border-radius:6px; border:1px solid #f5a5a5; color:#c0392b;">
+        ❌ Адрес находится за пределами зоны доставки (5 км от магазина)
+      </div>
+
+      <!-- Подтверждённый адрес -->
+      <div id="confirmed-address" style="display:none; margin-top:8px; padding:10px; background:#f0f9f0; border-radius:6px; border:1px solid #a5d6a7;">
+        📍 <span id="confirmed-address-text"></span>
+      </div>
+
+      {% if form.delivery_address.errors %}
+        <span class="field-error">{{ form.delivery_address.errors }}</span>
+      {% endif %}
+    </div>
+
+    <div id="pickup-address-field" class="form-group hidden">
+      <label class="form-label">Адрес самовывоза</label>
+      {{ form.pickup_address }}
+    </div>
+
+<div class="form-group">
+  <label class="form-label">Дата и время доставки</label>
+
+  <div class="delivery-time-toggle">
+    <label class="toggle-option">
+      <input type="radio" name="delivery_time_mode" value="asap" checked />
+      <span>⚡ Ближайшее время</span>
+    </label>
+    <label class="toggle-option">
+      <input type="radio" name="delivery_time_mode" value="custom" />
+      <span>📅 Выбрать дату и время</span>
+    </label>
+  </div>
+
+  <div id="custom-date-field" class="custom-date-wrapper hidden">
+    <input type="datetime-local" 
+       name="delivery_date" 
+       id="id_delivery_date"
+       {% if form.delivery_date.value %}value="{{ form.delivery_date.value }}"{% endif %}>
+    {% if form.delivery_date.errors %}
+      <span class="field-error">{{ form.delivery_date.errors }}</span>
+    {% endif %}
+  </div>
+
+  <input type="hidden" name="delivery_date_final" id="delivery_date_final" />
+
+  <p class="asap-hint" id="asap-hint">
+    🕐 Мы доставим ваш заказ в течение <strong>2 часов</strong>
+  </p>
+</div>
+    <div class="form-group">
+      <label class="form-label">Способ оплаты</label>
+      <div class="radio-group">
+        {% for choice in form.payment_type %}
+          <label class="radio-label">
+            {{ choice.tag }}
+            <span>{{ choice.choice_label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <button type="submit" style="background-color: #89b38a;">Оформить заказ</button>
+    <input type="hidden" name="cart_ids" id="cart_ids">
+  </form>
+</div>
+
+<script src="https://api-maps.yandex.ru/2.1/?apikey=bd0b34b2-4ff7-47bf-8fc1-f09f8741ac68&lang=ru_RU" type="text/javascript"></script>
+
+<script>
+let myMap = null;
+let myPlacemark = null;
+const SHOP_COORDS = [55.17788054110982, 61.319735192153615];
+const MAX_DISTANCE_KM = 5;
+
+function getDistanceKm(coords1, coords2) {
+  const R = 6371; // радиус Земли в км
+  const dLat = (coords2[0] - coords1[0]) * Math.PI / 180;
+  const dLon = (coords2[1] - coords1[1]) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(coords1[0] * Math.PI / 180) *
+    Math.cos(coords2[0] * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function initYandexMap() {
+  if (myMap) return;
+  const mapContainer = document.getElementById('yandex-map');
+  mapContainer.style.display = 'block';
+
+  ymaps.ready(() => {
+    myMap = new ymaps.Map('yandex-map', {  // ← сначала создаём карту
+      center: SHOP_COORDS,
+      zoom: 13,
+      controls: ['zoomControl', 'geolocationControl']
+    });
+
+    // ← потом добавляем зону на карту
+    const deliveryZone = new ymaps.Circle(
+      [SHOP_COORDS, MAX_DISTANCE_KM * 1000],
+      {},
+      {
+        fillColor: 'rgba(101, 133, 102, 0.15)',
+        strokeColor: '#658566',
+        strokeWidth: 2,
+        interactivityModel: 'default#transparent', // ← добавь эту строку
+      }
+    );
+    myMap.geoObjects.add(deliveryZone);
+
+    try {
+      const suggestView = new ymaps.SuggestView('address-suggest-input', { results: 5 });
+      suggestView.events.add('select', function (e) {
+        setAddressOnMap(e.get('item').value);
+      });
+    } catch (e) {
+      console.warn('Suggest недоступен:', e.message);
+    }
+
+    myMap.events.add('click', function (e) {
+      console.log('клик сработал'); // ← сюда
+      const coords = e.get('coords');
+      ymaps.geocode(coords).then(function (res) {
+        console.log('геокод получен'); // ← и сюда
+        const address = res.geoObjects.get(0).getAddressLine();
+        document.getElementById('address-suggest-input').value = address;
+        confirmAddress(address, coords);
+      });
+    });
+  });
+}
+function setAddressOnMap(address) {
+  ymaps.geocode(address).then(function (res) {
+    const coords = res.geoObjects.get(0).geometry.getCoordinates();
+    confirmAddress(address, coords);
+    myMap.setCenter(coords, 15);
+  });
+}
+
+function confirmAddress(address, coords) {
+  if (myPlacemark) {
+    myPlacemark.geometry.setCoordinates(coords);
+  } else {
+    myPlacemark = new ymaps.Placemark(coords, { balloonContent: address }, { preset: 'islands#redDotIcon' });
+    myMap.geoObjects.add(myPlacemark);
+  }
+
+  document.getElementById('address-suggest-input').value = address;
+
+  const distance = getDistanceKm(SHOP_COORDS, coords);
+  console.log('Расстояние:', distance.toFixed(2), 'км');
+  const zoneError = document.getElementById('delivery-zone-error');
+  const confirmedDiv = document.getElementById('confirmed-address');
+  const submitBtn = document.querySelector('button[type="submit"]');
+  const hiddenInput = document.getElementById('id_delivery_address');
+
+  if (distance > MAX_DISTANCE_KM) {
+    // За пределами зоны
+    zoneError.style.display = 'block';
+    confirmedDiv.style.display = 'none';
+    if (hiddenInput) hiddenInput.value = '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.5';
+      submitBtn.style.cursor = 'not-allowed';
+    }
+  } else {
+    // Внутри зоны
+    zoneError.style.display = 'none';
+    confirmedDiv.style.display = 'block';
+    document.getElementById('confirmed-address-text').textContent =
+      address + ` (${distance.toFixed(1)} км от магазина)`;
+    if (hiddenInput) hiddenInput.value = address;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = '1';
+      submitBtn.style.cursor = 'pointer';
+    }
+    validateForm();
+  }
+  
+}
+document.addEventListener("DOMContentLoaded", function () {
+
+  const cart = JSON.parse(localStorage.getItem("cart") || "{}");
+  const ids = Object.keys(cart).flatMap(id => Array(cart[id]).fill(id));
+  document.getElementById("cart_ids").value = ids.join(",");
+
+  const deliveryRadios = document.querySelectorAll('input[name="delivery_type"]');
+  const deliveryAddress = document.getElementById("delivery-address-field");
+  const pickupAddress = document.getElementById("pickup-address-field");
+
+  function toggleAddressFields() {
+    const selected = document.querySelector('input[name="delivery_type"]:checked');
+    if (!selected) return;
+    if (selected.value === "delivery") {
+      deliveryAddress.classList.remove("hidden");
+      pickupAddress.classList.add("hidden");
+      if (typeof ymaps !== 'undefined') ymaps.ready(initYandexMap);
+    } else {
+      deliveryAddress.classList.add("hidden");
+      pickupAddress.classList.remove("hidden");
+    }
+  }
+
+  deliveryRadios.forEach(r => r.addEventListener('change', toggleAddressFields));
+  toggleAddressFields();
+
+  const timeModeRadios = document.querySelectorAll('input[name="delivery_time_mode"]');
+  const customDateField = document.getElementById('custom-date-field');
+  const asapHint = document.getElementById('asap-hint');
+  const finalInput = document.getElementById('delivery_date_final');
+  const dateInput = document.querySelector('#custom-date-field input');
+
+  if (dateInput) {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    dateInput.min = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    dateInput.addEventListener('change', () => { finalInput.value = dateInput.value; });
+  }
+
+  function toggleTimeMode() {
+    const selected = document.querySelector('input[name="delivery_time_mode"]:checked');
+    if (selected.value === 'asap') {
+      customDateField.classList.add('hidden');
+      asapHint.classList.remove('hidden');
+      finalInput.value = 'asap';
+    } else {
+      customDateField.classList.remove('hidden');
+      asapHint.classList.add('hidden');
+      finalInput.value = dateInput ? dateInput.value : '';
+    }
+  }
+
+  timeModeRadios.forEach(r => r.addEventListener('change', toggleTimeMode));
+  toggleTimeMode();
+
+  // В конце DOMContentLoaded, перед закрывающей });
+  document.querySelectorAll('input[name="delivery_type"]').forEach(r =>
+    r.addEventListener('change', validateForm)
+  );
+  document.querySelectorAll('input[name="payment_type"]').forEach(r =>
+    r.addEventListener('change', validateForm)
+  );
+
+  validateForm(); // ← проверка при загрузке страницы
+});
+function validateForm() {
+  const submitBtn = document.querySelector('button[type="submit"]');
+  const deliveryType = document.querySelector('input[name="delivery_type"]:checked');
+  const paymentType = document.querySelector('input[name="payment_type"]:checked');
+  const hiddenAddress = document.getElementById('id_delivery_address');
+
+  let isValid = true;
+
+  // Проверка способа оплаты
+  if (!paymentType) isValid = false;
+
+  // Проверка адреса если выбрана доставка
+  if (deliveryType && deliveryType.value === 'delivery') {
+    if (!hiddenAddress || !hiddenAddress.value) isValid = false;
+  }
+
+  // Проверка самовывоза
+  if (deliveryType && deliveryType.value === 'pickup') {
+    const pickupInput = document.querySelector('input[name="pickup_address"], select[name="pickup_address"]');
+    if (!pickupInput || !pickupInput.value) isValid = false;
+  }
+
+  submitBtn.disabled = !isValid;
+  submitBtn.style.opacity = isValid ? '1' : '0.5';
+  submitBtn.style.cursor = isValid ? 'pointer' : 'not-allowed';
+}
+</script>
+{% endblock %}

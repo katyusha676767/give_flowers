@@ -1,0 +1,116 @@
+{% extends 'store/base.html' %}
+{% block title %}Главная{% endblock %}
+{% load static %}
+{% block content %}
+
+
+
+<section class="features-section">
+  <div class="features-grid">
+    <div class="feature-card">
+      <span class="feature-icon">🌷</span>
+      <h3>Свежие цветы</h3>
+      <p>Поставки каждый день от проверенных поставщиков</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🚚</span>
+      <h3>Быстрая доставка</h3>
+      <p>Привезём в течение 2 часов по всему городу</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">💐</span>
+      <h3>Ручная сборка</h3>
+      <p>Каждый букет создаётся с заботой о деталях</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">💳</span>
+      <h3>Удобная оплата</h3>
+      <p>Картой или наличными при получении</p>
+    </div>
+  </div>
+</section>
+
+<!-- <section class="popular-section">
+  <h2 class="section-title">Популярные букеты</h2>
+  <div class="popular-grid">
+    {% for bouquet in bouquets %}
+      {% if bouquet.is_popular %}
+        <div class="bouquet-card">
+        <a href="{% url 'bouquet_card' bouquet.id %}">
+          {% if bouquet.photo %}
+            <img src="{{ bouquet.photo.url }}" alt="{{ bouquet.title }}" class="bouquet-image12"/>
+          {% else %}
+            <img src="/static/images/placeholder.png" alt="Нет изображения" />
+          {% endif %}
+        </a>
+        <div>
+          <h3 style="color: #658566;">{{ bouquet.title }}</h3>
+          <p class="price">{{ bouquet.price }} ₽</p>
+          <a href="#" class="buy-button" data-id="{{ bouquet.id }}">🛒 В корзину</a>
+        </div>
+        
+        
+      </div>
+      {% endif %}
+    {% empty %}
+    <p style="text-align:center; color:#777;">Букеты скоро появятся!</p>
+    {% endfor %}
+  </div>
+  <div style="text-align:center; margin-top: 50px;">
+    <a href="{% url 'bouquets' %}" class="all-btn">Смотреть все букеты →</a>
+  </div>
+</section> -->
+
+<section class="cta-section">
+  <div class="cta-content">
+    <h2>Не знаете, что подарить?</h2>
+    <p>Мы поможем подобрать идеальный букет под любой бюджет и повод</p>
+    <a href="{% url 'bouquets' %}" class="hero-btn">Подобрать букет</a>
+  </div>
+</section>
+
+<script>
+function getCart() {
+  const raw = localStorage.getItem('cart');
+  if (!raw) return {};
+  const parsed = JSON.parse(raw);
+  if (Array.isArray(parsed)) {
+    const newCart = {};
+    parsed.forEach(id => { newCart[id] = 1; });
+    localStorage.setItem('cart', JSON.stringify(newCart));
+    return newCart;
+  }
+  return parsed;
+}
+
+function saveCart(cart) {
+  localStorage.setItem('cart', JSON.stringify(cart));
+}
+
+function showNotification(message) {
+  const container = document.getElementById('notification-container');
+  if (!container) return;
+  const notif = document.createElement('div');
+  notif.className = 'notification';
+  notif.innerText = message;
+  container.appendChild(notif);
+  setTimeout(() => notif.classList.add('show'), 10);
+  setTimeout(() => {
+    notif.classList.remove('show');
+    setTimeout(() => container.removeChild(notif), 300);
+  }, 2000);
+}
+
+document.querySelectorAll('.buy-button').forEach(button => {
+  button.addEventListener('click', function(e) {
+    e.preventDefault();
+    const bouquetId = this.dataset.id;
+    let cart = getCart();
+    cart[bouquetId] = (cart[bouquetId] || 0) + 1;
+    saveCart(cart);
+    showNotification('Букет добавлен в корзину!');
+  });
+});
+</script>
+
+{% endblock %}

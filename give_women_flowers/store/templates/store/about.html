@@ -1,0 +1,75 @@
+{% extends 'store/base.html' %}
+{% block title %}О нас{% endblock %}
+{% block content %}
+<div class="about-container">
+
+  <!-- Герой -->
+  <section class="about-hero">
+    <div class="about-hero-img">
+      <img src="/media/bouquets/hero8.jpg" alt="Give Flowers">
+    </div>
+    <div class="about-hero-text">
+      <h1>Мы создаём букеты,<br>которые говорят за вас</h1>
+      <p>Каждый букет — это маленькая история. Мы собираем её с вниманием к деталям, свежим цветам и вашим чувствам. С 2019 года доставляем радость по всему городу.</p>
+    </div>
+  </section>
+
+  <!-- Миссия -->
+  <section class="about-mission">
+    <h2>Наша миссия</h2>
+    <p>Мы верим, что цветы передают эмоции лучше тысячи слов. Наша цель — сделать выбор и покупку букетов лёгким и приятным для каждого клиента, в любой момент и для любого повода.</p>
+  </section>
+
+  <!-- Статистика -->
+  <section class="about-stats">
+    <div class="stat-item">
+      <span class="stat-num">5000+</span>
+      <span class="stat-label">довольных клиентов</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">200+</span>
+      <span class="stat-label">видов букетов</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">5 лет</span>
+      <span class="stat-label">на рынке</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">2 часа</span>
+      <span class="stat-label">время доставки</span>
+    </div>
+  </section>
+
+  <!-- Ценности -->
+  <section class="about-values">
+    <h2>Наши ценности</h2>
+    <div class="values-grid">
+      <div class="value-card">
+        <div class="value-icon value-icon--green">🌷</div>
+        <h3>Качество</h3>
+        <p>Только свежие цветы от проверенных поставщиков. Никаких компромиссов.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon value-icon--pink">💖</div>
+        <h3>Забота</h3>
+        <p>Каждый букет собирается с вниманием и любовью к деталям.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon value-icon--blue">🚚</div>
+        <h3>Доставка</h3>
+        <p>Привозим вовремя, сохраняя свежесть и настроение праздника.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="about-cta">
+    <div>
+      <h3>Готовы сделать кого-то счастливым?</h3>
+      <p>Выберите букет из каталога — доставим в течение 2 часов</p>
+    </div>
+    <a href="{% url 'bouquets' %}" class="cta-btn">Выбрать букет →</a>
+  </section>
+
+</div>
+{% endblock %}
